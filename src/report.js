@@ -80,6 +80,35 @@ function compareUrgency(left, right) {
   );
 }
 
+function formatSummary(counts) {
+  const statusLines = Object.entries(STATUS_LABELS).map(
+    ([status, label]) => `${label}: ${counts.byStatus[status]}`,
+  );
+
+  return [
+    "MAINTENANCE REPORT",
+    `Total: ${counts.total}`,
+    ...statusLines,
+    `Overdue: ${counts.overdue}`,
+    "--",
+  ];
+}
+
+function formatRequestLine(request) {
+  return [
+    request.id,
+    request.priority,
+    statusLabel(request.status),
+    formatAge(request.ageHours),
+    request.title,
+  ].join(" | ");
+}
+
+function formatReport(counts, requests) {
+  const lines = [...formatSummary(counts), ...requests.map(formatRequestLine)];
+  return lines.join("\n").trimEnd();
+}
+
 export function buildMaintenanceReport(requests, nowText) {
   if (!Array.isArray(requests)) {
     throw new TypeError("requests must be an array");
@@ -92,24 +121,5 @@ export function buildMaintenanceReport(requests, nowText) {
 
   prioritizedRequests.sort(compareUrgency);
 
-  let reportText = "MAINTENANCE REPORT\n";
-  reportText += `Total: ${counts.total}\n`;
-  for (const [status, label] of Object.entries(STATUS_LABELS)) {
-    reportText += `${label}: ${counts.byStatus[status]}\n`;
-  }
-  reportText += `Overdue: ${counts.overdue}\n`;
-  reportText += "--\n";
-
-  for (const request of prioritizedRequests) {
-    reportText += [
-      request.id,
-      request.priority,
-      statusLabel(request.status),
-      formatAge(request.ageHours),
-      request.title,
-    ].join(" | ");
-    reportText += "\n";
-  }
-
-  return reportText.trimEnd();
+  return formatReport(counts, prioritizedRequests);
 }
