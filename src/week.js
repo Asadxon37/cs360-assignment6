@@ -1,14 +1,10 @@
+import { hoursSince } from "./format.js";
+
 export function isOverdueFor(createdAt, nowText, status) {
   if (status === "done") {
     return false;
   }
 
-  const a = new Date(createdAt);
-  const b = new Date(nowText);
-
-  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) {
-    return false;
-  }
-
-  return (b.getTime() - a.getTime()) / 3600000 >= 24;
+  // hoursSince returns NaN for invalid dates, and NaN >= 24 is false.
+  return hoursSince(createdAt, nowText) >= 24;
 }
