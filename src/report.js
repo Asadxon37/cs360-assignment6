@@ -35,41 +35,36 @@ function choosePriority(impact, ageHours) {
   return PRIORITY.low;
 }
 
+function countRequests(requests, nowText) {
+  const byStatus = Object.fromEntries(
+    Object.keys(STATUS_LABELS).map((status) => [status, 0]),
+  );
+  let overdue = 0;
+
+  for (const { createdAt, status } of requests) {
+    if (Object.hasOwn(byStatus, status)) {
+      byStatus[status] += 1;
+    }
+    if (isOverdueFor(createdAt, nowText, status)) {
+      overdue += 1;
+    }
+  }
+
+  return { total: requests.length, byStatus, overdue };
+}
+
 export function buildMaintenanceReport(requests, nowText) {
   if (!Array.isArray(requests)) {
     throw new TypeError("requests must be an array");
   }
 
   const prioritizedRequests = [];
-  let totalCount = 0;
-  let open = 0;
-  let inProgress = 0;
-  let blocked = 0;
-  let review = 0;
-  let done = 0;
-  let overdue = 0;
+  const counts = countRequests(requests, nowText);
 
   for (const request of requests) {
     const ageHours = hoursSince(request.createdAt, nowText);
     if (Number.isNaN(ageHours)) {
       throw new Error(`Invalid date in request ${request.id}`);
-    }
-
-    totalCount += 1;
-    if (request.status === "open") {
-      open += 1;
-    } else if (request.status === "in-progress") {
-      inProgress += 1;
-    } else if (request.status === "blocked") {
-      blocked += 1;
-    } else if (request.status === "review") {
-      review += 1;
-    } else if (request.status === "done") {
-      done += 1;
-    }
-
-    if (isOverdueFor(request.createdAt, nowText, request.status)) {
-      overdue += 1;
     }
 
     const priority = choosePriority(request.impact, ageHours);
@@ -95,13 +90,11 @@ export function buildMaintenanceReport(requests, nowText) {
   });
 
   let reportText = "MAINTENANCE REPORT\n";
-  reportText += `Total: ${totalCount}\n`;
-  reportText += `Open: ${open}\n`;
-  reportText += `In progress: ${inProgress}\n`;
-  reportText += `Blocked: ${blocked}\n`;
-  reportText += `Review: ${review}\n`;
-  reportText += `Done: ${done}\n`;
-  reportText += `Overdue: ${overdue}\n`;
+  reportText += `Total: ${counts.total}\n`;
+  for (const [status, label] of Object.entries(STATUS_LABELS)) {
+    reportText += `${label}: ${counts.byStatus[status]}\n`;
+  }
+  reportText += `Overdue: ${counts.overdue}\n`;
   reportText += "--\n";
 
   for (const request of prioritizedRequests) {
