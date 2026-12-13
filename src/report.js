@@ -53,31 +53,33 @@ function countRequests(requests, nowText) {
   return { total: requests.length, byStatus, overdue };
 }
 
+function prioritizeRequest(request, nowText) {
+  const ageHours = hoursSince(request.createdAt, nowText);
+  if (Number.isNaN(ageHours)) {
+    throw new Error(`Invalid date in request ${request.id}`);
+  }
+
+  const priority = choosePriority(request.impact, ageHours);
+
+  return {
+    id: request.id,
+    priority: priority.label,
+    priorityRank: priority.rank,
+    ageHours,
+    status: request.status,
+    title: request.title,
+  };
+}
+
 export function buildMaintenanceReport(requests, nowText) {
   if (!Array.isArray(requests)) {
     throw new TypeError("requests must be an array");
   }
 
-  const prioritizedRequests = [];
   const counts = countRequests(requests, nowText);
-
-  for (const request of requests) {
-    const ageHours = hoursSince(request.createdAt, nowText);
-    if (Number.isNaN(ageHours)) {
-      throw new Error(`Invalid date in request ${request.id}`);
-    }
-
-    const priority = choosePriority(request.impact, ageHours);
-
-    prioritizedRequests.push({
-      id: request.id,
-      priority: priority.label,
-      priorityRank: priority.rank,
-      ageHours,
-      status: request.status,
-      title: request.title,
-    });
-  }
+  const prioritizedRequests = Array.from(requests, (request) =>
+    prioritizeRequest(request, nowText),
+  );
 
   prioritizedRequests.sort((left, right) => {
     if (left.priorityRank !== right.priorityRank) {
