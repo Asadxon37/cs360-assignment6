@@ -1,28 +1,20 @@
 import { formatAge, hoursSince } from "./format.js";
 import { isOverdueFor } from "./week.js";
-
-const statusRank = {
-  open: 1,
-  "in-progress": 2,
-  blocked: 3,
-  review: 4,
-  done: 5,
-};
+import {
+  HIGH_IMPACT,
+  HIGH_PRIORITY_AGE_HOURS,
+  MEDIUM_IMPACT,
+  MEDIUM_PRIORITY_AGE_HOURS,
+  PRIORITY,
+  STATUS_LABELS,
+  STATUS_RANKS,
+  UNKNOWN_STATUS_LABEL,
+} from "./policy.js";
 
 function statusLabel(st) {
-  if (st === "in-progress") {
-    return "In progress";
-  }
-  if (st === "blocked") {
-    return "Blocked";
-  }
-  if (st === "review") {
-    return "Review";
-  }
-  if (st === "done") {
-    return "Done";
-  }
-  return "Open";
+  return Object.hasOwn(STATUS_LABELS, st)
+    ? STATUS_LABELS[st]
+    : UNKNOWN_STATUS_LABEL;
 }
 
 export function buildMaintenanceReport(requests, nowText) {
@@ -63,20 +55,20 @@ export function buildMaintenanceReport(requests, nowText) {
     }
 
     let x;
-    if (item.impact === "high") {
-      x = "HIGH";
-    } else if (age >= 72) {
-      x = "HIGH";
-    } else if (item.impact === "medium" || age >= 24) {
-      x = "MEDIUM";
+    if (item.impact === HIGH_IMPACT) {
+      x = PRIORITY.high;
+    } else if (age >= HIGH_PRIORITY_AGE_HOURS) {
+      x = PRIORITY.high;
+    } else if (item.impact === MEDIUM_IMPACT || age >= MEDIUM_PRIORITY_AGE_HOURS) {
+      x = PRIORITY.medium;
     } else {
-      x = "LOW";
+      x = PRIORITY.low;
     }
 
     d.push({
       id: item.id,
-      priority: x,
-      priorityRank: x === "HIGH" ? 3 : x === "MEDIUM" ? 2 : 1,
+      priority: x.label,
+      priorityRank: x.rank,
       age,
       status: item.status,
       title: item.title,
@@ -90,7 +82,7 @@ export function buildMaintenanceReport(requests, nowText) {
     if (left.age !== right.age) {
       return right.age - left.age;
     }
-    return statusRank[left.status] - statusRank[right.status];
+    return STATUS_RANKS[left.status] - STATUS_RANKS[right.status];
   });
 
   let reportText = "MAINTENANCE REPORT\n";
