@@ -71,6 +71,15 @@ function prioritizeRequest(request, nowText) {
   };
 }
 
+// Highest priority first, then oldest, then by status rank.
+function compareUrgency(left, right) {
+  return (
+    right.priorityRank - left.priorityRank ||
+    right.ageHours - left.ageHours ||
+    STATUS_RANKS[left.status] - STATUS_RANKS[right.status]
+  );
+}
+
 export function buildMaintenanceReport(requests, nowText) {
   if (!Array.isArray(requests)) {
     throw new TypeError("requests must be an array");
@@ -81,15 +90,7 @@ export function buildMaintenanceReport(requests, nowText) {
     prioritizeRequest(request, nowText),
   );
 
-  prioritizedRequests.sort((left, right) => {
-    if (left.priorityRank !== right.priorityRank) {
-      return right.priorityRank - left.priorityRank;
-    }
-    if (left.ageHours !== right.ageHours) {
-      return right.ageHours - left.ageHours;
-    }
-    return STATUS_RANKS[left.status] - STATUS_RANKS[right.status];
-  });
+  prioritizedRequests.sort(compareUrgency);
 
   let reportText = "MAINTENANCE REPORT\n";
   reportText += `Total: ${counts.total}\n`;
